@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Christmas Tree</title>
-<meta name="claude:search" content="A full-screen CSS animation for a smart TV. A white ruffled gown-shaped Christmas tree on a glowing stage is struck at the hem by a flaming arrow and catches fire from the hem up, and the flames reveal a dark tree with red and gold baubles, arrows, doves, arrowhead flowers, bread loaves, a tiger, a snake that slithers around the tree, a white rose whose tips turn blood red,  a primrose and an arrowhead flower that bloom open, a cupped hand of dark berries that spills berries with each axe hit, a cornucopia, a clock, a guitar, a trident, a flapping monarch butterfly, a bow that shoots arrows, a guitar that releases music notes, an axe that chops the tree down before the loop restarts, a three-finger salute hand, a liquor bottle, tiny flame lights and a gold songbird topper that slowly flaps its wings. It loops every 34 seconds.">
+<meta name="xmas-hunger-tree" content="A full-screen CSS animation for a smart TV. A white ruffled gown-shaped Christmas tree on a glowing stage is struck at the hem by a flaming arrow and catches fire from the hem up, and the flames reveal a dark tree with red and gold baubles, arrows, doves, arrowhead flowers, bread loaves, a tiger, a snake that slithers around the tree, a white rose whose tips turn blood red,  a primrose and an arrowhead flower that bloom open, a cupped hand of dark berries that spills berries with each axe hit, a cornucopia, a clock, a guitar, a trident, a flapping monarch butterfly, a bow that shoots arrows, a guitar that releases music notes, an axe that chops the tree down before the loop restarts, a three-finger salute hand, a liquor bottle, tiny flame lights and a gold songbird topper that slowly flaps its wings. It loops every 34 seconds.">
 <style>
 :root{--gold:#e8b64c;--title:#f3d37a}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -86,6 +86,19 @@ html,body{width:100%;height:100%;overflow:hidden;background:radial-gradient(elli
     @keyframes fadeIn{to{opacity:1}}
   </style>
   <div class="title">Merry Christmas<small>Happy Holidays</small></div>
+  <style>
+    /* phones: no title during the show; it appears on a dark vignette after the tree falls */
+    .outro{display:none}
+    @media (max-aspect-ratio:1/1),(max-width:760px){
+      .title{display:none}
+      .outro{display:flex;position:absolute;z-index:6;left:0;top:0;width:100%;height:100%;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 50%,rgba(10,4,2,.55) 0,rgba(5,2,1,.88) 55%,rgba(0,0,0,.97) 100%);opacity:0;animation:outro 38s linear infinite}
+      .otxt{text-align:center;color:var(--title);font-family:Georgia,"Times New Roman",serif;font-size:min(13vw,8vh);line-height:1.05;text-shadow:0 0 2.5vh rgba(232,182,76,.55);animation:otxt 38s ease-out infinite}
+      .otxt small{display:block;font-size:.42em;letter-spacing:.22em;text-transform:uppercase;margin-top:1.6vh;opacity:.85}
+    }
+    @keyframes outro{0%,83.42%{opacity:0}85.53%,93.68%{opacity:1}95.79%,100%{opacity:0}}
+    @keyframes otxt{0%,83.42%{transform:scale(.9)}93.68%,100%{transform:scale(1.04)}}
+  </style>
+  <div class="outro"><div class="otxt">Merry Christmas<small>Happy Holidays</small></div></div>
 
   <!-- tree -->
   <style>
@@ -531,7 +544,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:radial-gradient(elli
     return d;
   }
   var KF = '';
-  function P(t) { return (t / 34 * 100).toFixed(3) + '%'; }
+  // phones get a 4 s title card after the fall, so the loop is 38 s there instead of 34 s
+  var MOB = !!(window.matchMedia && matchMedia('(max-aspect-ratio: 1/1), (max-width: 760px)').matches), CYC = MOB ? 38 : 34;
+  function TM(t) { return MOB && t > 31.65 ? t + 4 : t; }
+  function P(t) { return (TM(t) / CYC * 100).toFixed(3) + '%'; }
 
   // flowers bloom open as the final tree appears
   KF += '@keyframes bloom{0%,' + P(12.2) + '{transform:scale(0) rotate(-120deg)}' + P(13.8) + '{transform:scale(1.12) rotate(8deg)}' + P(14.4) + ',100%{transform:scale(1) rotate(0)}}';
@@ -780,7 +796,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:radial-gradient(elli
   // sound: plays music.mp3 if it sits next to the page, otherwise a file chosen on this device (never uploaded).
   // The track starts each time the fire arrow flies in, and plays to its end.
   var bgm = document.getElementById('bgm'), snd = document.getElementById('snd'), mfile = document.getElementById('mfile');
-  var hasSrc = false, soundOn = false, ARROW_MS = 4600, RESET_MS = 31800, CYCLE_MS = 34000, fadeI = null, t0 = performance.now(), waitT = null;
+  var hasSrc = false, soundOn = false, ARROW_MS = 4600, RESET_MS = 31800, CYCLE_MS = CYC * 1000, fadeI = null, t0 = performance.now(), waitT = null;
   bgm.addEventListener('canplay', function () { hasSrc = true; });
   function cycleNow() {
     var a = document.querySelector('.farrow'), an = a && a.getAnimations ? a.getAnimations()[0] : null;
@@ -857,6 +873,30 @@ html,body{width:100%;height:100%;overflow:hidden;background:radial-gradient(elli
     } catch (e) {}
   });
   document.addEventListener('fullscreenchange', fsSync); document.addEventListener('webkitfullscreenchange', fsSync);
+
+  // phones: stretch the CSS keyframes and every 34 s animation to the 38 s loop
+  if (MOB) {
+    var CSSK = ['cyc-heat', 'dW', 'dI', 'oW', 'oI', 'track', 'cyc-w', 'cyc-g', 'cyc-flash', 'farrow', 'ignite', 'trunkFade'];
+    for (var si = 0; si < document.styleSheets.length; si++) {
+      var rules; try { rules = document.styleSheets[si].cssRules; } catch (e) { continue; }
+      for (var ri = 0; ri < rules.length; ri++) {
+        var kr = rules[ri];
+        if (kr.type !== 7 || CSSK.indexOf(kr.name) < 0) continue;
+        for (var ki = 0; ki < kr.cssRules.length; ki++) {
+          var kfr = kr.cssRules[ki];
+          kfr.keyText = kfr.keyText.split(',').map(function (x) {
+            x = x.trim(); var v = x === 'from' ? 0 : x === 'to' ? 100 : parseFloat(x);
+            return (TM(v * .34) / 38 * 100).toFixed(3) + '%';
+          }).join(',');
+        }
+      }
+    }
+    var all = document.querySelectorAll('.scene *');
+    for (var ai = 0; ai < all.length; ai++) {
+      var ad = getComputedStyle(all[ai]).animationDuration;
+      if (ad && ad.indexOf('34s') >= 0) all[ai].style.animationDuration = ad.replace(/34s/g, '38s');
+    }
+  }
 
   /* ---------- snow ---------- */
   var snow = document.getElementById('snow');
